@@ -30,11 +30,13 @@ class Watamelon(commands.Cog):
   
 
     @commands.group()
+    @commands.bot_has_permissions(embed_links=True)
     async def watamelon(self, ctx):
         """Generates Watamelon Image."""
         pass
 
     @watamelon.command(aliases=["images"])
+    @commands.bot_has_permissions(embed_links=True)
     @commands.cooldown(1, 3, commands.BucketType.user)
     async def image(self, ctx):
         """Generates a random Watamelon image."""
@@ -42,6 +44,7 @@ class Watamelon(commands.Cog):
         await summon_watamelon(self, ctx, "image")
 
     @watamelon.command(aliases=["gifs"])
+    @commands.bot_has_permissions(embed_links=True)
     @commands.cooldown(1, 3, commands.BucketType.user)
     async def gif(self, ctx):
         """Generates a random Watamelon GIF."""

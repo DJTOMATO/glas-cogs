@@ -102,21 +102,24 @@ class Duckduckgo(Yandex, commands.Cog):
     async def autofill(self, ctx, *, query: str):
         """Responds with a list of the duckduckgo Autofill results for a particular query."""
 
-        params = {"client": "firefox", "hl": "en", "q": query}
+        params = {"q": query, "type": "list"}
         async with ctx.typing():
-            # This “API” is a bit of a hack; it was only meant for use by
-            # duckduckgo’s own products. and hence it is undocumented.
-            # Attribution: https://shreyaschand.com/blog/2013/01/03/duckduckgo-autocomplete-api/
-            base_url = "https://suggestqueries.duckduckgo.com/complete/search"
+            base_url = "https://duckduckgo.com/ac/"
             try:
                 async with self.session.get(base_url, params=params) as response:
                     if response.status != 200:
                         return await ctx.send(f"https://http.cat/{response.status}")
                     data = json.loads(await response.read())
-            except asyncio.TimeoutError:
-                return await ctx.send("Operation timed out.")
+            except (asyncio.TimeoutError, aiohttp.ClientError):
+                return await ctx.send(
+                    "Could not connect to the DuckDuckGo autocomplete service. Please try again later."
+                )
+            except json.JSONDecodeError:
+                return await ctx.send(
+                    "Received an invalid response from the DuckDuckGo autocomplete service."
+                )
 
-            if not data[1]:
+            if not isinstance(data, list) or len(data) < 2 or not data[1]:
                 return await ctx.send("Could not find any results.")
 
             await ctx.send("\n".join(data[1]))

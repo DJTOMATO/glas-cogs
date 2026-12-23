@@ -221,7 +221,7 @@ class WeeedBot(commands.Cog):
     # past 120 seconds or until there's a gap greater than 20 seconds between
     # any message and the one prior
     @weeed.command()
-    @commands.bot_has_permissions(embed_links=True)
+    @commands.bot_has_permissions(attach_files=True)
     async def comic(self, ctx: commands.Context, count: int, message_id: int = None):
         """
         Generates a comic using the last specified number of messages. Can optionally send a message ID as well

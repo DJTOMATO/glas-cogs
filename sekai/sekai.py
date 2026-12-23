@@ -280,6 +280,7 @@ class Sekai(commands.Cog):
 
     # Show all available characters
     @commands.hybrid_command()
+    @commands.bot_has_permissions(embed_links=True)
     async def characters(self, ctx):
         """Show available characters!"""
         view = CharacterView(ctx.prefix, characters, self.embed)
@@ -318,7 +319,7 @@ class Sekai(commands.Cog):
             # await ctx.send(
             #     f"Debug: character: {character}, chara_face: {chara_face}, text: {text}, textx: {textx}, texty: {texty}, fontsize: {fontsize}"
             # )
-            character = character.lower() 
+            character = character.lower() if character else "emu" 
             async with ctx.typing():
                 task = functools.partial(
                     self.gen_card,
@@ -391,31 +392,29 @@ class Sekai(commands.Cog):
                 character = "emu"
         except AttributeError:
             return f"Youre missing the sticker contents!. \n Type ``{ctx.prefix}help sekai`` for details"
-        if chara_face == 0:
+        if not chara_face:
             chara_face = 1
-        if character == 0:
+        if not character:
             character = "emu"
-        if text == 0:
+        if not text:
             text = "You forgot the text!"
-        if textx == 0:
+        if not textx:
             textx = 25
-        if texty == 0:
+        if not texty:
             texty = 45
-        if fontsize == 0:
+        if not fontsize:
             fontsize = 30
 
         # base canvas
-        if chara_face < 10:
+        if chara_face == 10:
+            chara_face = "08"
+            character = "emu"
+            text = "There is no face 10! Silly"
+        elif chara_face < 10:
             chara_face = "0" + str(chara_face)
         else:
             if chara_face > 19:
                 chara_face = "01"
-
-        # Odd case where some images don't exist. Don't ask me lol
-        if chara_face == 10:
-            chara_face = 8
-            character = "emu"
-            text = "There is no face 10! Silly"
 
         # Creation
         try:

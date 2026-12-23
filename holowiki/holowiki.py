@@ -217,7 +217,6 @@ class HoloWiki(commands.Cog):
         color = discord.Colour(int(color.strip("#"), 16))
         emb.colour = color
         images = []
-        session.close()
         async with aiohttp.ClientSession() as session:
             async with session.get(url) as response:
                 response_text = await response.text()
@@ -290,7 +289,6 @@ class HoloWiki(commands.Cog):
                 button.callback = lambda i, u=image[1], e=emb: callback(self, i, u, e)
                 count += 1
                 view.add_item(button)
-        session.close()
 
         await ctx.send(embed=emb, view=view)
 

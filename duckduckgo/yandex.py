@@ -15,6 +15,7 @@ class Yandex:
         """Yandex related search commands"""
 
     @yandex.command(name="reverse", aliases=["rev"])
+    @commands.bot_has_permissions(embed_links=True)
     async def yandex_reverse(self, ctx, *, url: str = None):
         """Attach or paste the url of an image to reverse search, or reply to a message which has the image/embed with the image"""
 
@@ -55,7 +56,6 @@ class Yandex:
                 headers=self.options,
             ) as resp:
                 text = await resp.read()
-                await ctx.send(text)
                 redir_url = resp.url
             prep = functools.partial(self.yandex_reverse_search, text)
             result = await self.bot.loop.run_in_executor(None, prep)

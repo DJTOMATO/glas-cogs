@@ -5,6 +5,7 @@ import platform
 from io import BytesIO
 from typing import Optional
 
+import aiohttp
 import discord
 from discord import app_commands
 from redbot.core import Config, commands
@@ -60,8 +61,12 @@ class BgRemover(commands.Cog):
         self.config = Config.get_conf(self, 117, force_registration=True)
         self._semaphore = asyncio.Semaphore(1)
         self._sessions = {}
+        self._http_session = aiohttp.ClientSession()
         os.environ["NUMBA_NUM_THREADS"] = "1"
         os.environ["NUMBA_THREADING_LAYER"] = "workqueue"
+
+    async def cog_unload(self):
+        await self._http_session.close()
 
     def format_help_for_context(self, ctx: commands.Context):
         """Format help text for the context.
@@ -215,7 +220,7 @@ class BgRemover(commands.Cog):
 
         elif url:
             try:
-                async with self.bot.session.get(url) as resp:
+                async with self._http_session.get(url) as resp:
                     if resp.status != 200:
                         return await ctx.send("❌ Failed to fetch image.")
                     image_bytes = await resp.read()
@@ -230,6 +235,7 @@ class BgRemover(commands.Cog):
     @app_commands.command(
         name="bgremove", description="Remove background from an image"
     )
+    @app_commands.checks.bot_has_permissions(attach_files=True)
     @app_commands.describe(
         attachment="Image attachment",
         user="User avatar",
@@ -278,7 +284,7 @@ class BgRemover(commands.Cog):
 
         elif url:
             try:
-                async with self.bot.session.get(url) as resp:
+                async with self._http_session.get(url) as resp:
                     if resp.status != 200:
                         return await interaction.followup.send(
                             "❌ Failed to fetch image."

@@ -15,6 +15,8 @@ log = logging.getLogger("red.quoter")
 
 
 class Quoter(commands.Cog):
+    """Generate stylized image quotes from Discord messages."""
+
     def __init__(self, bot):
         self.bot = bot
         self.session = aiohttp.ClientSession()

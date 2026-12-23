@@ -16,9 +16,8 @@ class Gabib(commands.Cog):
         self.bot = bot
         self._session = aiohttp.ClientSession()
 
-    def cog_unload(self):
-        # We create a task to close the session because cog_unload isn't async
-        self.bot.loop.create_task(self._session.close())
+    async def cog_unload(self):
+        await self._session.close()
 
     async def get_image_url(self, ctx, user: Optional[discord.Member]):
         """Helper to find an image URL from context, attachments, or user avatar."""
@@ -84,6 +83,7 @@ class Gabib(commands.Cog):
             return output_buffer
 
     @commands.hybrid_command(name="gabib")
+    @commands.bot_has_permissions(attach_files=True)
     @app_commands.describe(
         downscale="Percentage of original size (1-100, default: 25%)",
         quality="JPEG quality level (1-95, default: 5)",

@@ -30,8 +30,8 @@ from typing import Literal, Optional
 import random
 import aiohttp
 import discord
-from PIL import Image, ImageDraw, ImageFont, ImageOps, ImageSequence
-import numpy as np
+from PIL import Image, ImageDraw, ImageFont, ImageOps, ImageSequence, ImageTransform
+from notsobot.notsobot import find_coeffs
 from redbot.core import commands
 from redbot.core.bot import Red
 from redbot.core.config import Config
@@ -806,6 +806,23 @@ class PfpImgen(commands.Cog):
     @commands.bot_has_permissions(attach_files=True)
     @commands.cooldown(1, 10, commands.BucketType.user)
     @pfp_group.command(cooldown_after_parsing=True)
+    async def uihat(self, ctx, *, member: FuzzyMember = None):
+        """Ui-fi Hat..."""
+        if not member:
+            member = ctx.author
+
+        async with ctx.typing():
+            avatar = await self.get_avatar(member)
+            task = functools.partial(self.gen_uihat, ctx, avatar)
+            image = await self.generate_image(task)
+        if isinstance(image, str):
+            await ctx.send(image)
+        else:
+            await ctx.send(file=image)
+
+    @commands.bot_has_permissions(attach_files=True)
+    @commands.cooldown(1, 10, commands.BucketType.user)
+    @pfp_group.command(cooldown_after_parsing=True)
     async def thisnow(self, ctx, *, member: FuzzyMember = None):
         """We can end this now..."""
         if not member:
@@ -983,7 +1000,20 @@ class PfpImgen(commands.Cog):
             member = ctx.author
 
         async with ctx.typing():
-            avatar = await self.get_avatar(member)
+            avatar = None
+            if ctx.message.reference:
+                try:
+                    replied_msg = await ctx.fetch_message(ctx.message.reference.message_id)
+                    for attachment in replied_msg.attachments:
+                        if attachment.content_type and attachment.content_type.startswith('image/'):
+                            image_bytes = await attachment.read()
+                            if self.validate_image_bytes(image_bytes):
+                                avatar = BytesIO(image_bytes)
+                            break
+                except Exception:
+                    pass
+            if avatar is None:
+                avatar = await self.get_avatar(member)
             task = functools.partial(self.gen_ireally, ctx, avatar)
             image = await self.generate_image(task)
         if isinstance(image, str):
@@ -1268,6 +1298,80 @@ class PfpImgen(commands.Cog):
     @commands.bot_has_permissions(attach_files=True)
     @commands.cooldown(1, 10, commands.BucketType.user)
     @pfp_group.command(cooldown_after_parsing=True)
+    async def ui(self, ctx, member1: FuzzyMember = None, member2: FuzzyMember = None):
+        """Ui knows......"""
+        if not member1:
+            member1 = ctx.author
+        if not member2:
+            member2 = ctx.author
+        async with ctx.typing():
+            avatar1 = await self.get_avatar(member1)
+            avatar2 = await self.get_avatar(member2)
+            task = functools.partial(self.gen_ui, ctx, avatar1, avatar2)
+            image = await self.generate_image(task)
+        if isinstance(image, str):
+            await ctx.send(image)
+        else:
+            await ctx.send(file=image)
+
+    @commands.bot_has_permissions(attach_files=True)
+    @commands.cooldown(1, 10, commands.BucketType.user)
+    @pfp_group.command(cooldown_after_parsing=True)
+    async def alice(self, ctx, member1: FuzzyMember = None):
+        """Worst card......"""
+        if not member1:
+            member1 = ctx.author
+        async with ctx.typing():
+            avatar1 = await self.get_avatar(member1)
+
+            task = functools.partial(self.gen_alice, ctx, avatar1)
+            image = await self.generate_image(task)
+        if isinstance(image, str):
+            await ctx.send(image)
+        else:
+            await ctx.send(file=image)
+
+    @commands.bot_has_permissions(attach_files=True)
+    @commands.cooldown(1, 10, commands.BucketType.user)
+    @pfp_group.command(cooldown_after_parsing=True)
+    async def amelia(self, ctx, member1: FuzzyMember = None):
+        """Amelia spies......"""
+        if not member1:
+            member1 = ctx.author
+        async with ctx.typing():
+            avatar1 = await self.get_avatar(member1)
+            avatar_asset = member1.display_avatar.with_size(512).with_static_format("png")
+            avatar_bytes = await avatar_asset.read()
+
+            task = functools.partial(self.gen_amelia, ctx, avatar1)
+            image = await self.generate_image(task)
+        if isinstance(image, str):
+            await ctx.send(image)
+        else:
+            await ctx.send(file=image)
+
+    @commands.bot_has_permissions(attach_files=True)
+    @commands.cooldown(1, 10, commands.BucketType.user)
+    @pfp_group.command(cooldown_after_parsing=True)
+    async def joanne(self, ctx, member1: FuzzyMember = None):
+        """Amelia spies......"""
+        if not member1:
+            member1 = ctx.author
+        async with ctx.typing():
+            avatar1 = await self.get_avatar(member1)
+            avatar_asset = member1.display_avatar.with_size(512).with_static_format("png")
+            avatar_bytes = await avatar_asset.read()
+
+            task = functools.partial(self.gen_joanne, ctx, avatar1)
+            image = await self.generate_image(task)
+        if isinstance(image, str):
+            await ctx.send(image)
+        else:
+            await ctx.send(file=image)            
+
+    @commands.bot_has_permissions(attach_files=True)
+    @commands.cooldown(1, 10, commands.BucketType.user)
+    @pfp_group.command(cooldown_after_parsing=True)
     async def taiko(self, ctx, *, member: FuzzyMember = None):
         """Taiko..."""
         if not member:
@@ -1508,6 +1612,74 @@ class PfpImgen(commands.Cog):
     @commands.bot_has_permissions(attach_files=True)
     @commands.cooldown(1, 10, commands.BucketType.user)
     @pfp_group.command(cooldown_after_parsing=True)
+    async def belita(self, ctx, *, member: FuzzyMember = None):
+        """Belita..."""
+        if not member:
+            member = ctx.author
+
+        async with ctx.typing():
+            avatar = await self.get_avatar(member)
+            task = functools.partial(self.gen_belita, ctx, avatar)
+            image = await self.generate_image(task)
+        if isinstance(image, str):
+            await ctx.send(image)
+        else:
+            await ctx.send(file=image)
+
+    @commands.bot_has_permissions(attach_files=True)
+    @commands.cooldown(1, 10, commands.BucketType.user)
+    @pfp_group.command(cooldown_after_parsing=True)
+    async def belitabook(self, ctx, *, member: FuzzyMember = None):
+        """Belita book..."""
+        if not member:
+            member = ctx.author
+
+        async with ctx.typing():
+            avatar = await self.get_avatar(member)
+            task = functools.partial(self.gen_belita3, ctx, avatar)
+            image = await self.generate_image(task)
+        if isinstance(image, str):
+            await ctx.send(image)
+        else:
+            await ctx.send(file=image)
+
+    @commands.bot_has_permissions(attach_files=True)
+    @commands.cooldown(1, 10, commands.BucketType.user)
+    @pfp_group.command(cooldown_after_parsing=True)
+    async def layze(self, ctx, *, member: FuzzyMember = None):
+        """Layze..."""
+        if not member:
+            member = ctx.author
+
+        async with ctx.typing():
+            avatar = await self.get_avatar(member)
+            task = functools.partial(self.gen_layze, ctx, avatar)
+            image = await self.generate_image(task)
+        if isinstance(image, str):
+            await ctx.send(image)
+        else:
+            await ctx.send(file=image)
+
+    @commands.bot_has_permissions(attach_files=True)
+    @commands.cooldown(1, 10, commands.BucketType.user)
+    @pfp_group.command(cooldown_after_parsing=True)
+    async def belita2(self, ctx, *, member: FuzzyMember = None):
+        """Belita..."""
+        if not member:
+            member = ctx.author
+
+        async with ctx.typing():
+            avatar = await self.get_avatar(member)
+            task = functools.partial(self.gen_belita2, ctx, avatar)
+            image = await self.generate_image(task)
+        if isinstance(image, str):
+            await ctx.send(image)
+        else:
+            await ctx.send(file=image)
+
+    @commands.bot_has_permissions(attach_files=True)
+    @commands.cooldown(1, 10, commands.BucketType.user)
+    @pfp_group.command(cooldown_after_parsing=True)
     async def fathergift(self, ctx, *, member: FuzzyMember = None):
         """Father's gift..."""
         if not member:
@@ -1577,6 +1749,14 @@ class PfpImgen(commands.Cog):
         await display_avatar.save(avatar, seek_begin=True)
         return avatar
 
+    def validate_image_bytes(self, image_bytes):
+        try:
+            img = Image.open(BytesIO(image_bytes))
+            img.verify()
+            return True
+        except Exception:
+            return False
+
     @staticmethod
     def bytes_to_image(image: BytesIO, size: int):
         image = Image.open(image).convert("RGBA")
@@ -1609,6 +1789,39 @@ class PfpImgen(commands.Cog):
         right = left + target_width
         bottom = top + target_height
         return image.crop((left, top, right, bottom))
+
+    def remove_green_mask(self, image):
+        """
+        Remove green pixels from an image using the specified parameters (0 255 1).
+        This removes green screen backgrounds from images.
+        """
+        # Convert to RGBA if not already
+        if image.mode != "RGBA":
+            image = image.convert("RGBA")
+
+        # Create a copy to avoid modifying the original
+        result = image.copy()
+
+        # Get image data
+        data = result.getdata()
+
+        # Process each pixel
+        new_data = []
+        for item in data:
+            r, g, b, a = item
+            # Check if pixel is green (based on typical green screen values)
+            # Parameters 0 255 1 mean: tolerance=0, green_value=255, threshold=1
+            # This removes pixels that are close to pure green
+            if g > 200 and r < 100 and b < 100:  # Green screen detection
+                # Make green pixels transparent
+                new_data.append((r, g, b, 0))  # Set alpha to 0 (transparent)
+            else:
+                new_data.append(item)
+
+        # Put the new data back
+        result.putdata(new_data)
+
+        return result
 
     def gen_neko(self, ctx, member_avatar):
         member_avatar = self.bytes_to_image(member_avatar, 156)
@@ -2271,6 +2484,31 @@ class PfpImgen(commands.Cog):
         fp.seek(0)
         im.close()
         _file = discord.File(fp, "marisa.png")
+        fp.close()
+        return _file
+
+    def gen_uihat(self, ctx, member_avatar):
+        member_avatar = self.bytes_to_image(member_avatar, 577)
+
+        im = Image.new("RGBA", (577, 577), None)
+
+        marisamask = Image.open(
+            f"{bundled_data_path(self)}/uihat/uihat_mask.png", mode="r"
+        ).convert("RGBA")
+
+        im.rotate(
+            120, resample=0, expand=0, center=None, translate=None, fillcolor=None
+        )
+        im.paste(member_avatar, (0, 0), member_avatar)
+        im.paste(marisamask, (100, -50), marisamask)
+        marisamask.close()
+        member_avatar.close()
+
+        fp = BytesIO()
+        im.save(fp, "PNG")
+        fp.seek(0)
+        im.close()
+        _file = discord.File(fp, "uihat.png")
         fp.close()
         return _file
 
@@ -3975,6 +4213,142 @@ class PfpImgen(commands.Cog):
 
         return _file
 
+    def gen_belita(self, ctx, member_avatar):
+        member_avatar = self.bytes_to_image(member_avatar, 351)
+
+        member_avatar = member_avatar.rotate(10, Image.NEAREST, expand=1)
+        # base canvas
+        im = Image.new("RGBA", (731, 386), None)
+        aid = Image.open(
+            f"{bundled_data_path(self)}/belita/belita_mask.png", mode="r"
+        ).convert("RGBA")
+
+        im.paste(member_avatar, (310, 0), member_avatar)
+
+        im.paste(aid, (0, 0), aid)
+
+        aid.close()
+        member_avatar.close()
+
+        fp = BytesIO()
+        im.save(fp, "PNG")
+        fp.seek(0)
+        im.close()
+        _file = discord.File(fp, "belita.png")
+        fp.close()
+
+        return _file
+
+    def gen_layze(self, ctx, member_avatar):
+        # 1. Load the avatar
+        member_avatar = self.bytes_to_image(member_avatar, 500).convert("RGBA")
+        av_w, av_h = member_avatar.size
+
+        # 2. Crop to a landscape ratio (3:2)
+        target_ratio = 1.5
+        if av_w / av_h > target_ratio:
+            new_w = int(av_h * target_ratio)
+            left = (av_w - new_w) // 2
+            member_avatar = member_avatar.crop((left, 0, left + new_w, av_h))
+        else:
+            new_h = int(av_w / target_ratio)
+            top = (av_h - new_h) // 2
+            member_avatar = member_avatar.crop((0, top, av_w, top + new_h))
+
+        # 3. INCREASED SIZE: Make it 360x240 for extra bleed room to cover all corners
+        member_avatar = member_avatar.resize((360, 240), Image.Resampling.LANCZOS)
+
+        # 4. Rotate 12 degrees
+        rotated_avatar = member_avatar.rotate(12, Image.Resampling.BICUBIC, expand=True)
+        rot_w, rot_h = rotated_avatar.size
+
+        # Base canvas
+        im = Image.new("RGBA", (1020, 510), None)
+        aid = Image.open(
+            f"{bundled_data_path(self)}/layze/layze_mask.png", mode="r"
+        ).convert("RGBA")
+
+        # 5. Adjusted Center: Paste using the exact mathematical center of the screen
+        paste_x = 382 - (rot_w // 2)
+        paste_y = 172 - (rot_h // 2)
+
+        # Paste the avatar first
+        im.paste(rotated_avatar, (paste_x, paste_y), rotated_avatar)
+
+        # Paste the overlay mask second to clean up the edges
+        im.paste(aid, (0, 0), aid)
+
+        # Cleanup
+        aid.close()
+        member_avatar.close()
+        rotated_avatar.close()
+
+        fp = BytesIO()
+        im.save(fp, "PNG")
+        fp.seek(0)
+        im.close()
+        _file = discord.File(fp, "layze.png")
+        fp.close()
+
+        return _file
+
+    # def gen_layze(self, ctx, member_avatar):
+    #     member_avatar = self.bytes_to_image(member_avatar, 270)
+
+    #     member_avatar = member_avatar.rotate(10, Image.NEAREST, expand=1)
+    #     # base canvas
+    #     im = Image.new("RGBA", (1020, 510), None)
+    #     aid = Image.open(
+    #         f"{bundled_data_path(self)}/layze/layze_mask.png", mode="r"
+    #     ).convert("RGBA")
+
+    #     im.paste(member_avatar, (310, 0), member_avatar)
+
+    #     im.paste(aid, (0, 0), aid)
+
+    #     aid.close()
+    #     member_avatar.close()
+
+    #     fp = BytesIO()
+    #     im.save(fp, "PNG")
+    #     fp.seek(0)
+    #     im.close()
+    #     _file = discord.File(fp, "layze.png")
+    #     fp.close()
+
+    #     return _file
+
+    def gen_belita3(self, ctx, member_avatar):
+        # 1. Prepare Avatar
+        member_avatar = self.bytes_to_image(member_avatar, 311).convert("RGBA")
+        member_avatar = member_avatar.rotate(27, resample=Image.BICUBIC, expand=True)
+        #member_avatar = member_avatar.rotate(15, Image.NEAREST, expand=1)
+        # 2. Create Canvas & Load Template
+        im = Image.new("RGBA", (1078, 768), (0, 0, 0, 0))
+        template_path = f"{bundled_data_path(self)}/belita/belita2.png"
+
+        with Image.open(template_path).convert("RGBA") as aid:
+            # 3. Paste Avatar FIRST
+
+            # 4. Paste Template OVER it
+
+            im.paste(aid, (0, 0), aid)
+            im.paste(member_avatar, (290, 150), member_avatar)
+
+        # 6. Save and Send
+        fp = BytesIO()
+        im.save(fp, "PNG")
+        fp.seek(0)
+
+        _file = discord.File(fp, filename="belita.png")
+
+        # Cleanup
+        im.close()
+        member_avatar.close()
+        fp.close()
+
+        return _file
+
     def gen_father(self, ctx, member_avatar):
         # keep the original avatar bytes
         avatar_bytes = member_avatar
@@ -4026,3 +4400,107 @@ class PfpImgen(commands.Cog):
 
         # return the file with correct name
         return discord.File(fp, "father.png")
+
+    def gen_ui(self, ctx, member_avatar1, member_avatar2):
+        member_avatar1 = self.bytes_to_image(member_avatar1, 1200)
+        member_avatar2 = self.bytes_to_image(member_avatar2, 1200)
+
+        # base canvas
+        im = Image.new("RGBA", (2048, 2048), None)
+        computer = Image.open(
+            f"{bundled_data_path(self)}/ui/ui_mask.png", mode="r"
+        ).convert("RGBA")
+
+        im.paste(member_avatar1, (864, 0), member_avatar1)
+        im.paste(member_avatar2, (864, 1045), member_avatar2)
+
+        im.paste(computer, (0, 0), computer)
+
+        computer.close()
+        member_avatar1.close()
+        member_avatar2.close()
+
+        fp = BytesIO()
+        im.save(fp, "PNG")
+        fp.seek(0)
+        im.close()
+        _file = discord.File(fp, "failed.png")
+        fp.close()
+        return _file
+
+    def gen_alice(self, ctx, member_avatar1, ):
+        member_avatar1 = self.bytes_to_image(member_avatar1, 120)
+
+        # base canvas
+        im = Image.new("RGBA", (785, 662), None)
+        alice = Image.open(
+            f"{bundled_data_path(self)}/alice/Alice_card_blank.png", mode="r"
+        ).convert("RGBA")
+        # rorate this image 25 degrees to the left
+        member_avatar1 = member_avatar1.rotate(15, Image.NEAREST, expand=1)
+        im.paste(member_avatar1, (458, 277), member_avatar1)
+
+        im.paste(alice, (0, 0), alice)
+
+        alice.close()
+        member_avatar1.close()
+
+        fp = BytesIO()
+        im.save(fp, "PNG")
+        fp.seek(0)
+        im.close()
+        _file = discord.File(fp, "alice.png")
+        fp.close()
+        return _file
+
+
+    def gen_amelia(self, ctx, member_avatar1, ):
+        member_avatar1 = self.bytes_to_image(member_avatar1, 443)
+
+        # base canvas
+        im = Image.new("RGBA", (1020, 510), None)
+        amelia = Image.open(
+            f"{bundled_data_path(self)}/amelia/amelia_bg.png", mode="r"
+        ).convert("RGBA")
+        # rorate this image 25 degrees to the left
+        #member_avatar1 = member_avatar1.rotate(15, Image.NEAREST, expand=1)
+        im.paste(member_avatar1, (103, 30), member_avatar1)
+
+        im.paste(amelia, (0,0), amelia)
+
+        amelia.close()
+        member_avatar1.close()
+
+        fp = BytesIO()
+        im.save(fp, "PNG")
+        fp.seek(0)
+        im.close()
+        _file = discord.File(fp, "amelia.png")
+        fp.close()
+        return _file
+
+
+    def gen_joanne(self, ctx, member_avatar1, ):
+        member_avatar1 = self.bytes_to_image(member_avatar1, 117)
+
+        # base canvas
+        im = Image.new("RGBA", (900, 444), None)
+        joan = Image.open(
+            f"{bundled_data_path(self)}/joanne/joan_mask.png", mode="r"
+        ).convert("RGBA")
+        # rorate this image 25 degrees to the left
+        #member_avatar1 = member_avatar1.rotate(15, Image.NEAREST, expand=1)
+        im.paste(member_avatar1, (86,331), member_avatar1)
+
+        im.paste(joan, (0,0), joan)
+
+        joan.close()
+        member_avatar1.close()
+
+        fp = BytesIO()
+        im.save(fp, "PNG")
+        fp.seek(0)
+        im.close()
+        _file = discord.File(fp, "joan.png")
+        fp.close()
+        return _file

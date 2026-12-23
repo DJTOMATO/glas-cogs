@@ -9,7 +9,12 @@ from redbot.core.data_manager import bundled_data_path
 from discord import app_commands
 
 class Trickcal(commands.Cog):
-    """Generate random Trick avatars"""
+    """A cog for generating random Trick avatars with various customization options.
+    
+    This cog allows users to create random Trick character avatars with different
+    combinations of heads, accessories, and other body parts. Users can generate
+    single avatars or grids of avatars with optional character selection.
+    """
 
     def __init__(self, bot):
         self.bot = bot
@@ -170,7 +175,7 @@ class Trickcal(commands.Cog):
 
     async def send_avatar_embed(self, ctx, grid_size=1, character_name=None):
         if grid_size < 1 or grid_size > 8:
-            await ctx.send("Grid size must be between 1 and 8.")
+            await ctx.send(f"Grid size must be between 1 and 8. Use `{ctx.prefix}trick` to generate avatars.")
             return
 
         fixed_head = None
@@ -182,7 +187,7 @@ class Trickcal(commands.Cog):
                 fixed_head = self.character_heads[char_key]
                 title = f"✨ {character_name.capitalize()}'s Cheeks!"
             else:
-                await ctx.send(f"Unknown character name: `{character_name}`")
+                await ctx.send(f"Unknown character name: `{character_name}`. Use `{ctx.prefix}trickchars` to see available characters.")
                 return
 
         avatar_img = self.create_avatar_grid(grid_size, fixed_head=fixed_head)
@@ -209,8 +214,8 @@ class Trickcal(commands.Cog):
 
     async def character_autocomplete(
         self, interaction: discord.Interaction, current: str
-    ):
-      
+    ) -> list[app_commands.Choice[str]]:
+
         names = [name.capitalize() for name in self.character_heads.keys()]
         return [
             app_commands.Choice(name=n, value=n)
@@ -218,16 +223,24 @@ class Trickcal(commands.Cog):
             if current.lower() in n.lower()
         ][
             :25
-        ]  
+        ]
 
     @commands.hybrid_command(
         name="trick",
-        description="Generate Trick avatars in a grid (e.g., !trick 3 Mayo = 3x3 Mayo grid)",
+        description="Generate Trick avatars in a grid (e.g., [p]trick 3 Mayo = 3x3 Mayo grid)",
+        cooldown_after_parsing=True
     )
+    @commands.bot_has_permissions(embed_links=True, attach_files=True)
     @app_commands.autocomplete(character_name=character_autocomplete)
     async def trick(self, ctx, grid_size: int = 1, character_name: str = None):
         """Generate a grid of random Trick avatars.
-        Example: !trick 4 or !trick 8 Mayo
+        
+        Example: [p]trick 4 or [p]trick 8 Mayo
+        
+        Args:
+            ctx: The context object
+            grid_size: Size of the grid (1-8)
+            character_name: Optional character name to use for the head
         """
         async with ctx.typing():
             await self.send_avatar_embed(
@@ -235,10 +248,16 @@ class Trickcal(commands.Cog):
             )
 
     @commands.hybrid_command(
-        name="trickchars", description="Show all available Trick characters."
+        name="trickcalcharacters",
+        aliases=["trickchars"],
+        description="Show all available Trick characters.",
     )
-    async def trickchars(self, ctx):
-        """List all available Trick characters."""
+    @commands.bot_has_permissions(embed_links=True)
+    async def trickcalcharacters(self, ctx):
+        """List all available Trick characters.
+        
+        Shows a list of all available Trick characters that can be used with the [p]trick command.
+        """
         char_list = ", ".join(name.capitalize() for name in self.character_heads.keys())
         embed = discord.Embed(
             title="🎨 Available Trick Characters",
@@ -246,6 +265,6 @@ class Trickcal(commands.Cog):
             color=discord.Color.blurple(),
         )
         embed.set_footer(
-            text="Use !trick <size> <name> to pick one! Example: !trick 4 Mayo"
+            text=f"Use {ctx.clean_prefix}trick <size> <name> to pick one! Example: {ctx.clean_prefix}trick 4 Mayo"
         )
         await ctx.send(embed=embed)

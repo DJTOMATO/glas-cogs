@@ -23,8 +23,8 @@ class Anime(Finder, commands.Cog):
         self.animenewsnetwork = AnimeNewsNetworkClient(session=self.session)
         self.crunchyroll = CrunchyrollClient(session=self.session)
 
-    def cog_unload(self):
-        self.bot.loop.create_task(self.session.close())
+    async def cog_unload(self):
+        await self.session.close()
 
     @commands.command(name="anime", aliases=["ani"])
     @commands.cooldown(1, 5, commands.BucketType.user)
@@ -39,6 +39,8 @@ class Anime(Finder, commands.Cog):
             if embeds:
                 if len(embeds) == 1:
                     return await ctx.send(embed=embeds[0])
+                if not ctx.channel.permissions_for(ctx.me).add_reactions:
+                    return await ctx.send("I don't have add reactions permission to use menus.")
                 menu = menus.MenuPages(
                     source=EmbedListMenu(embeds), clear_reactions_after=True, timeout=30
                 )
@@ -63,6 +65,8 @@ class Anime(Finder, commands.Cog):
             if embeds:
                 if len(embeds) == 1:
                     return await ctx.send(embed=embeds[0])
+                if not ctx.channel.permissions_for(ctx.me).add_reactions:
+                    return await ctx.send("I don't have add reactions permission to use menus.")
                 menu = menus.MenuPages(
                     source=EmbedListMenu(embeds), clear_reactions_after=True, timeout=30
                 )
@@ -161,6 +165,8 @@ class Anime(Finder, commands.Cog):
         """
         Displays a random anime or manga of the specified genre.
         """
+        if not ctx.channel.permissions_for(ctx.me).embed_links:
+            return await ctx.send("I don't have embed links permission to send an embed.")
         async with ctx.channel.typing():
             try:
                 if media.lower() == AniListMediaType.Anime.lower():
@@ -369,6 +375,10 @@ class Anime(Finder, commands.Cog):
                             text=f"Provided by https://www.animenewsnetwork.com/ • Page {page + 1}/{len(data)}"
                         )
                     embeds.append(embed)
+                if len(embeds) == 1:
+                    return await ctx.channel.send(embed=embeds[0])
+                if not ctx.channel.permissions_for(ctx.me).add_reactions:
+                    return await ctx.send("I don't have add reactions permission to use menus.")
                 menu = menus.MenuPages(
                     source=EmbedListMenu(embeds), clear_reactions_after=True, timeout=30
                 )
@@ -446,6 +456,8 @@ class Anime(Finder, commands.Cog):
                     embeds.append(embed)
                 if len(embeds) == 1:
                     return await ctx.channel.send(embed=embeds[0])
+                if not ctx.channel.permissions_for(ctx.me).add_reactions:
+                    return await ctx.send("I don't have add reactions permission to use menus.")
                 menu = menus.MenuPages(
                     source=EmbedListMenu(embeds), clear_reactions_after=True, timeout=30
                 )

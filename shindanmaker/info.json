@@ -10,7 +10,7 @@
   "permissions": ["administrator"],
   "required_cogs": {},
   "requirements": ["shindan-cli", "cloudscraper", "beautifulsoup4"],
-  "short": "",
+  "short": "Run ShindanMaker quizzes and tests in Discord.",
   "tags": [],
   "type": "COG"
 }

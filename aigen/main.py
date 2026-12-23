@@ -19,7 +19,8 @@ from .utils import safe_field, process_image
 from .parsers import PromptParser, ImageExtractor
 from .ai_logic import (
     jankrouter_image_generate, 
-    jankrouter_text_generate, 
+    jankrouter_text_generate,
+
     
     jankrouter_audio_generate,
     hf_image_generate,
@@ -78,7 +79,7 @@ class AiGen(commands.Cog):
     # --- Helper Methods ---
 
     async def handle_image_generation(self, ctx, model, prompt, default_width=1024, default_height=1024, extract_images=False, 
-                                     negative_prompt=None, width=None, height=None, seed=None, images=None):
+                                     negative_prompt=None, width=None, height=None, seed=None, images=None, max_retries=3):
         """Unified handler for image generation commands."""
 
 
@@ -100,7 +101,8 @@ class AiGen(commands.Cog):
             width=final_width, 
             height=final_height, 
             images=images,
-            negative_prompt=final_neg
+            negative_prompt=final_neg,
+            max_retries=max_retries
         )
 
     async def get_free_model_ids(self) -> List[str]:
@@ -161,6 +163,7 @@ class AiGen(commands.Cog):
         await ctx.send(f"✅ Referrer has been set to: `{new_referrer}`")
 
     @aigen.command(name="models")
+    @commands.bot_has_permissions(embed_links=True, attach_files=True)
     async def list_models(self, ctx: commands.Context, category: Optional[str] = None):
         """List available Jankrouter models entries."""
         supported_categories = {"text", "image", "video", "audio"}
@@ -253,6 +256,7 @@ class AiGen(commands.Cog):
     # --- Slash Commands (Hybrid) ---
 
     @commands.hybrid_command(name="image")
+    @commands.bot_has_permissions(embed_links=True, attach_files=True)
     @app_commands.describe(
         model="The AI model to use",
         prompt="What you want to generate",
@@ -277,6 +281,7 @@ class AiGen(commands.Cog):
         )
 
     @commands.hybrid_group(name="text", fallback="ask", invoke_without_command=True)
+    @commands.bot_has_permissions(embed_links=True, attach_files=True)
     @app_commands.describe(
         model="The AI model to use",
         query="Your question or prompt",
@@ -324,46 +329,77 @@ class AiGen(commands.Cog):
         matches = [m for m in free_models if current.lower() in m.lower()]
         return [app_commands.Choice(name=m, value=m) for m in matches[:25]]
 
+
+    @commands.command(name="testallimages", aliases=["testimages", "imgtest"])
+    @checks.is_owner()
+    @commands.bot_has_permissions(attach_files=True, embed_links=True)
+    async def testallimages(self, ctx: commands.Context, *, prompt: str):
+        """[Owner Only] Test all 6 core image models at once with the same prompt."""
+        models = [
+            "flux-2-klein-4b",
+            "flux-2-klein-9b",
+            "lucid-origin",
+            "phoenix-1.0",
+            "flux-1-schnell",
+            "sdxl-lightning"
+        ]
+        
+        await ctx.send(f"?? Testing {len(models)} image models sequentially (up to 5 retries each). This will take a moment...")
+        
+        for i, model in enumerate(models):
+            await ctx.send(f"? ({i+1}/{len(models)}) Testing {model}...")
+            await self.handle_image_generation(ctx, model, prompt, 1024, 1024, extract_images=True, max_retries=5)
+            
+        await ctx.send("? All image generations finished.")
+
+
     # --- Shortcut Commands (Prefix only) ---
 
     @commands.command(name="lucid", aliases=["lucid-origin"])
     @commands.cooldown(1, 60, commands.BucketType.guild)
-    @checks.bot_has_permissions(attach_files=True)
+    @commands.bot_has_permissions(attach_files=True, embed_links=True)
     async def lucid(self, ctx: commands.Context, *, prompt: str = None):
         """Generate an image via lucid-origin model."""
         await self.handle_image_generation(ctx, "lucid-origin", prompt, 1024, 1024, extract_images=True)
 
+    @commands.command(name="gpt", aliases=["gpt-image"])
+    @commands.cooldown(1, 60, commands.BucketType.guild)
+    @commands.bot_has_permissions(attach_files=True, embed_links=True)
+    async def gpt(self, ctx: commands.Context, *, prompt: str = None):
+        """Generate an image via gpt-image model."""
+        await self.handle_image_generation(ctx, "gpt-image", prompt, 1024, 1024, extract_images=True)
+
     @commands.command(name="phoenix", aliases=["phoenix-1.0"])
     @commands.cooldown(1, 60, commands.BucketType.guild)
-    @checks.bot_has_permissions(attach_files=True)
+    @commands.bot_has_permissions(attach_files=True, embed_links=True)
     async def phoenix(self, ctx: commands.Context, *, prompt: str = None):
         """Generate an image via phoenix-1.0 model."""
         await self.handle_image_generation(ctx, "phoenix-1.0", prompt, 1024, 1024, extract_images=True)
 
     @commands.command(name="sdxl", aliases=["sdxl-lightning"])
     @commands.cooldown(1, 60, commands.BucketType.guild)
-    @checks.bot_has_permissions(attach_files=True)
+    @commands.bot_has_permissions(attach_files=True, embed_links=True)
     async def sdxl(self, ctx: commands.Context, *, prompt: str = None):
         """Generate an image via sdxl-lightning model."""
         await self.handle_image_generation(ctx, "sdxl-lightning", prompt, 1024, 1024, extract_images=True)
 
     @commands.command(name="schnell", aliases=["flux-1-schnell"])
     @commands.cooldown(1, 60, commands.BucketType.guild)
-    @checks.bot_has_permissions(attach_files=True)
+    @commands.bot_has_permissions(attach_files=True, embed_links=True)
     async def schnell(self, ctx: commands.Context, *, prompt: str = None):
         """Generate an image via flux-1-schnell model."""
         await self.handle_image_generation(ctx, "flux-1-schnell", prompt, 1024, 1024, extract_images=True)
 
     @commands.command(name="klein4b", aliases=["flux-2-klein-4b"])
     @commands.cooldown(1, 60, commands.BucketType.guild)
-    @checks.bot_has_permissions(attach_files=True)
+    @commands.bot_has_permissions(attach_files=True, embed_links=True)
     async def klein4b(self, ctx: commands.Context, *, prompt: str = None):
         """Generate an image via flux-2-klein-4b model."""
         await self.handle_image_generation(ctx, "flux-2-klein-4b", prompt, 1024, 1024, extract_images=True)
 
     @commands.command(name="klein9b", aliases=["flux-2-klein-9b"])
     @commands.cooldown(1, 60, commands.BucketType.guild)
-    @checks.bot_has_permissions(attach_files=True)
+    @commands.bot_has_permissions(attach_files=True, embed_links=True)
     async def klein9b(self, ctx: commands.Context, *, prompt: str = None):
         """Generate an image via flux-2-klein-9b model."""
         await self.handle_image_generation(ctx, "flux-2-klein-9b", prompt, 1024, 1024, extract_images=True)
@@ -378,132 +414,154 @@ class AiGen(commands.Cog):
     # --- Auto-generated Text Shortcuts ---
 
     @text.command(name="qwen3guard8b", aliases=["qwen3-guard-8b"])
+    @commands.bot_has_permissions(embed_links=True, attach_files=True)
     @commands.cooldown(1, 60, commands.BucketType.guild)
     async def qwen3guard8b(self, ctx: commands.Context, *, prompt: str = None):
         """Generate text using qwen3-guard-8b."""
         await self.handle_text_generation(ctx, "qwen3-guard-8b", prompt)
 
     @text.command(name="qwen3827b", aliases=["qwen3.8-27b"])
+    @commands.bot_has_permissions(embed_links=True, attach_files=True)
     @commands.cooldown(1, 60, commands.BucketType.guild)
     async def qwen3827b(self, ctx: commands.Context, *, prompt: str = None):
         """Generate text using qwen3.8-27b."""
         await self.handle_text_generation(ctx, "qwen3.8-27b", prompt)
 
     @text.command(name="qwen38flash", aliases=["qwen3.8-flash"])
+    @commands.bot_has_permissions(embed_links=True, attach_files=True)
     @commands.cooldown(1, 60, commands.BucketType.guild)
     async def qwen38flash(self, ctx: commands.Context, *, prompt: str = None):
         """Generate text using qwen3.8-flash."""
         await self.handle_text_generation(ctx, "qwen3.8-flash", prompt)
 
     @text.command(name="nemotron35lightning30b", aliases=["nemotron-3.5-lightning-30b"])
+    @commands.bot_has_permissions(embed_links=True, attach_files=True)
     @commands.cooldown(1, 60, commands.BucketType.guild)
     async def nemotron35lightning30b(self, ctx: commands.Context, *, prompt: str = None):
         """Generate text using nemotron-3.5-lightning-30b."""
         await self.handle_text_generation(ctx, "nemotron-3.5-lightning-30b", prompt)
 
     @text.command(name="northminicode", aliases=["north-mini-code"])
+    @commands.bot_has_permissions(embed_links=True, attach_files=True)
     @commands.cooldown(1, 60, commands.BucketType.guild)
     async def northminicode(self, ctx: commands.Context, *, prompt: str = None):
         """Generate text using north-mini-code."""
         await self.handle_text_generation(ctx, "north-mini-code", prompt)
 
     @text.command(name="glm46vflash", aliases=["glm-4.6v-flash"])
+    @commands.bot_has_permissions(embed_links=True, attach_files=True)
     @commands.cooldown(1, 60, commands.BucketType.guild)
     async def glm46vflash(self, ctx: commands.Context, *, prompt: str = None):
         """Generate text using glm-4.6v-flash."""
         await self.handle_text_generation(ctx, "glm-4.6v-flash", prompt)
 
     @text.command(name="glm52", aliases=["glm-5.2"])
+    @commands.bot_has_permissions(embed_links=True, attach_files=True)
     @commands.cooldown(1, 60, commands.BucketType.guild)
     async def glm52(self, ctx: commands.Context, *, prompt: str = None):
         """Generate text using glm-5.2."""
         await self.handle_text_generation(ctx, "glm-5.2", prompt)
 
     @text.command(name="glm53flash", aliases=["glm-5.3-flash"])
+    @commands.bot_has_permissions(embed_links=True, attach_files=True)
     @commands.cooldown(1, 60, commands.BucketType.guild)
     async def glm53flash(self, ctx: commands.Context, *, prompt: str = None):
         """Generate text using glm-5.3-flash."""
         await self.handle_text_generation(ctx, "glm-5.3-flash", prompt)
 
     @text.command(name="gpt56luna", aliases=["gpt-5.6-luna"])
+    @commands.bot_has_permissions(embed_links=True, attach_files=True)
     @commands.cooldown(1, 60, commands.BucketType.guild)
     async def gpt56luna(self, ctx: commands.Context, *, prompt: str = None):
         """Generate text using gpt-5.6-luna."""
         await self.handle_text_generation(ctx, "gpt-5.6-luna", prompt)
 
     @text.command(name="kimik27code", aliases=["kimi-k2.7-code"])
+    @commands.bot_has_permissions(embed_links=True, attach_files=True)
     @commands.cooldown(1, 60, commands.BucketType.guild)
     async def kimik27code(self, ctx: commands.Context, *, prompt: str = None):
         """Generate text using kimi-k2.7-code."""
         await self.handle_text_generation(ctx, "kimi-k2.7-code", prompt)
 
     @text.command(name="mimov25", aliases=["mimo-v2.5"])
+    @commands.bot_has_permissions(embed_links=True, attach_files=True)
     @commands.cooldown(1, 60, commands.BucketType.guild)
     async def mimov25(self, ctx: commands.Context, *, prompt: str = None):
         """Generate text using mimo-v2.5."""
         await self.handle_text_generation(ctx, "mimo-v2.5", prompt)
 
     @text.command(name="deepseekv4flash", aliases=["deepseek-v4-flash"])
+    @commands.bot_has_permissions(embed_links=True, attach_files=True)
     @commands.cooldown(1, 60, commands.BucketType.guild)
     async def deepseekv4flash(self, ctx: commands.Context, *, prompt: str = None):
         """Generate text using deepseek-v4-flash."""
         await self.handle_text_generation(ctx, "deepseek-v4-flash", prompt)
 
     @text.command(name="deepseekv4pro", aliases=["deepseek-v4-pro"])
+    @commands.bot_has_permissions(embed_links=True, attach_files=True)
     @commands.cooldown(1, 60, commands.BucketType.guild)
     async def deepseekv4pro(self, ctx: commands.Context, *, prompt: str = None):
         """Generate text using deepseek-v4-pro."""
         await self.handle_text_generation(ctx, "deepseek-v4-pro", prompt)
 
     @text.command(name="gemma426ba4b", aliases=["gemma-4-26b-a4b"])
+    @commands.bot_has_permissions(embed_links=True, attach_files=True)
     @commands.cooldown(1, 60, commands.BucketType.guild)
     async def gemma426ba4b(self, ctx: commands.Context, *, prompt: str = None):
         """Generate text using gemma-4-26b-a4b."""
         await self.handle_text_generation(ctx, "gemma-4-26b-a4b", prompt)
 
     @text.command(name="gemmadiffusion", aliases=["gemma-diffusion"])
+    @commands.bot_has_permissions(embed_links=True, attach_files=True)
     @commands.cooldown(1, 60, commands.BucketType.guild)
     async def gemmadiffusion(self, ctx: commands.Context, *, prompt: str = None):
         """Generate text using gemma-diffusion."""
         await self.handle_text_generation(ctx, "gemma-diffusion", prompt)
 
     @text.command(name="gemma431b", aliases=["gemma-4-31b"])
+    @commands.bot_has_permissions(embed_links=True, attach_files=True)
     @commands.cooldown(1, 60, commands.BucketType.guild)
     async def gemma431b(self, ctx: commands.Context, *, prompt: str = None):
         """Generate text using gemma-4-31b."""
         await self.handle_text_generation(ctx, "gemma-4-31b", prompt)
 
     @text.command(name="gemini25flashlite", aliases=["gemini-2.5-flash-lite"])
+    @commands.bot_has_permissions(embed_links=True, attach_files=True)
     @commands.cooldown(1, 60, commands.BucketType.guild)
     async def gemini25flashlite(self, ctx: commands.Context, *, prompt: str = None):
         """Generate text using gemini-2.5-flash-lite."""
         await self.handle_text_generation(ctx, "gemini-2.5-flash-lite", prompt)
 
     @text.command(name="gemini3flashpreview", aliases=["gemini-3-flash-preview"])
+    @commands.bot_has_permissions(embed_links=True, attach_files=True)
     @commands.cooldown(1, 60, commands.BucketType.guild)
     async def gemini3flashpreview(self, ctx: commands.Context, *, prompt: str = None):
         """Generate text using gemini-3-flash-preview."""
         await self.handle_text_generation(ctx, "gemini-3-flash-preview", prompt)
 
     @text.command(name="gemini31flashlite", aliases=["gemini-3.1-flash-lite"])
+    @commands.bot_has_permissions(embed_links=True, attach_files=True)
     @commands.cooldown(1, 60, commands.BucketType.guild)
     async def gemini31flashlite(self, ctx: commands.Context, *, prompt: str = None):
         """Generate text using gemini-3.1-flash-lite."""
         await self.handle_text_generation(ctx, "gemini-3.1-flash-lite", prompt)
 
     @text.command(name="gemini31propreview", aliases=["gemini-3.1-pro-preview"])
+    @commands.bot_has_permissions(embed_links=True, attach_files=True)
     @commands.cooldown(1, 60, commands.BucketType.guild)
     async def gemini31propreview(self, ctx: commands.Context, *, prompt: str = None):
         """Generate text using gemini-3.1-pro-preview."""
         await self.handle_text_generation(ctx, "gemini-3.1-pro-preview", prompt)
 
     @text.command(name="minimaxm3", aliases=["minimax-m3"])
+    @commands.bot_has_permissions(embed_links=True, attach_files=True)
     @commands.cooldown(1, 60, commands.BucketType.guild)
     async def minimaxm3(self, ctx: commands.Context, *, prompt: str = None):
         """Generate text using minimax-m3."""
         await self.handle_text_generation(ctx, "minimax-m3", prompt)
 
     @text.command(name="moondream31", aliases=["moondream-3.1"])
+    @commands.bot_has_permissions(embed_links=True, attach_files=True)
     @commands.cooldown(1, 60, commands.BucketType.guild)
     async def moondream31(self, ctx: commands.Context, *, prompt: str = None):
         """Generate text using moondream-3.1."""

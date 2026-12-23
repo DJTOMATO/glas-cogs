@@ -24,29 +24,23 @@ class Bubble(commands.Cog):
         self.bot = bot
         self.session = aiohttp.ClientSession()
 
-    def cog_unload(self):
-        asyncio.create_task(self.session.close())
+    async def cog_unload(self):
+        await self.session.close()
 
-    async def get_last_image_attachment(self, channel):
-        async for message in channel.history(
-            limit=10
-        ):  # You can adjust the limit as needed
-            # Priority 1: Message has bubble command and an image attachment
-            if any(cmd in message.content.lower() for cmd in ["!bubble", "[p]bubble", "bubble"]) and message.content.lower().startswith(("!", "[p]", "")):
-                for attachment in message.attachments:
-                    if attachment.filename.lower().endswith(
-                        ("png", "jpg", "jpeg", "gif")
-                    ):
-                        return attachment.url
+    async def get_last_image_attachment(self, ctx: commands.Context):
+        # Priority 1: Attachment in the invoking message
+        for attachment in ctx.message.attachments:
+            if attachment.filename.lower().endswith(("png", "jpg", "jpeg", "gif")):
+                return attachment.url
 
-        # Priority 2: Any image attachment
-        async for message in channel.history(limit=10):
+        # Priority 2: Any image attachment in recent channel history
+        async for message in ctx.channel.history(limit=10):
             for attachment in message.attachments:
                 if attachment.filename.lower().endswith(("png", "jpg", "jpeg", "gif")):
                     return attachment.url
 
         # Priority 3: Any image URL in message content
-        async for message in channel.history(limit=10):
+        async for message in ctx.channel.history(limit=10):
             for word in message.content.split():
                 if word.startswith(("http://", "https://")) and word.lower().endswith(
                     ("png", "jpg", "jpeg", "gif")
@@ -69,7 +63,7 @@ class Bubble(commands.Cog):
             avatar = await self.get_avatar(member)
         else:
             # Get the last image attachment or URL with an image in the channel
-            image_url = await self.get_last_image_attachment(ctx.channel)
+            image_url = await self.get_last_image_attachment(ctx)
 
             if not image_url:
                 await ctx.send("No image found in the last relevant message.")
