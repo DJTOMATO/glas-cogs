@@ -187,7 +187,7 @@ class Trickcal(commands.Cog):
                 fixed_head = self.character_heads[char_key]
                 title = f"✨ {character_name.capitalize()}'s Cheeks!"
             else:
-                await ctx.send(f"Unknown character name: `{character_name}`. Use `{ctx.prefix}trickchars` to see available characters.")
+                await ctx.send(f"Unknown character name: `{character_name}`. Use `{ctx.prefix}trickalchars` to see available characters.")
                 return
 
         avatar_img = self.create_avatar_grid(grid_size, fixed_head=fixed_head)
@@ -249,7 +249,7 @@ class Trickcal(commands.Cog):
 
     @commands.hybrid_command(
         name="trickcalcharacters",
-        aliases=["trickchars"],
+        aliases=["trickalchars"],
         description="Show all available Trick characters.",
     )
     @commands.bot_has_permissions(embed_links=True)
