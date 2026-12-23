@@ -20,14 +20,6 @@ ENDPOINTS = {
         "artifacts": "/trickcal/artifacts.json",
         "runes": "/trickcal/runes.json"
     },
-    "sxs": {
-        "companions": "/swordxstaff/companions.json",
-        "skills": "/swordxstaff/skills.json",
-        "treasures": "/swordxstaff/treasures.json",
-        "fantomons": "/swordxstaff/fantomons.json",
-        "items": "/swordxstaff/items.json",
-        "ingredients": "/swordxstaff/ingredients.json"
-    },
     "mad": {
         "characters": "/mad/characters.json"
     }
@@ -120,7 +112,7 @@ class LootAndWaifus(commands.Cog):
         self.session = aiohttp.ClientSession()
         self.base_url = "https://lootandwaifus.com/api"
         # Nested dict for cache structure
-        self.cache = { "nikke": {}, "trickcal": {}, "sxs": {}, "mad": {} }
+        self.cache = { "nikke": {}, "trickcal": {}, "mad": {} }
         self.translation_cache = {}
 
     async def cog_load(self) -> None:
@@ -418,11 +410,6 @@ class LootAndWaifus(commands.Cog):
     async def cmd_trickcal(self, ctx, *, query: str):
         """Search for Trickcal characters, artifacts, and runes."""
         await self.search_and_respond(ctx, "trickcal", query)
-        
-    @commands.command(name="sxs")
-    async def cmd_sxs(self, ctx, *, query: str):
-        """Search for Sword x Staff data."""
-        await self.search_and_respond(ctx, "sxs", query)
         
     @commands.command(name="mad")
     async def cmd_mad(self, ctx, *, query: str):
